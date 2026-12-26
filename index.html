@@ -58,7 +58,7 @@ html,body{overscroll-behavior:none}
 <div class="ov" id="menu"><h1>STREET SURVIVORS</h1>
 <p id="mhelp">Move with WASD or the arrow keys. Aim with your mouse: weapons automatically fire toward your cursor. Grab the cash pickups, level up and pick an upgrade. Kill enough police to unlock new weapons. The longer you last, the bigger the swarms get.</p>
 <p id="best"></p><button class="btn" id="go">Start</button>
-<p id="mkeys">Space/Shift dashes, P pauses, M mutes. Mouse aims your weapons.</p></div>
+<p id="mkeys">P pauses, M mutes. Mouse aims your weapons.</p></div>
 <div class="ov off" id="lv"><h1 style="font-size:40px">LEVEL UP</h1><div id="cards"></div><p id="lvhint">Click a card or press 1, 2 or 3</p></div>
 <div class="ov off" id="end"><h1>WASTED</h1><p id="res"></p><button class="btn" id="again">Try again</button></div>
 <script>
@@ -499,17 +499,8 @@ function over(){S.mode='dead';const t=S.t|0;let b=null;try{b=JSON.parse(localSto
 // ---- update
 function update(dt){
  S.t+=dt;S.shake*=.88;touchStep();
- P.dashCd=Math.max(0,(P.dashCd||0)-dt);
- P.dashT=Math.max(0,(P.dashT||0)-dt);
  const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),ky=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0),dx=TM.on?TM.x:kx,dy=TM.on?TM.y:ky,sk=TM.on?Math.min(1,TM.mag*1.25):1;
- if((keys.Space||keys.ShiftLeft||keys.ShiftRight||keys.TouchDash)&&P.dashCd<=0&&S.mode=='play'){
-  P.dashT=.18;P.dashCd=1.35;P.iv=Math.max(P.iv,.32);
-  const da=dx||dy?at(dy,dx):P.a;
-  P.dashVx=co(da)*560;P.dashVy=si(da)*560;
-  pop(P.x,P.y,10,'#ffd23f',180,.28,3);snd(520,.12,'triangle',.05,220);
- }
- if(P.dashT>0){P.x+=P.dashVx*dt;P.y+=P.dashVy*dt;P.ph+=dt*22}
- else if(dx||dy){const m=hy(dx,dy);P.x+=dx/m*190*sk*mSp()*dt;P.y+=dy/m*190*sk*mSp()*dt;P.fa=at(dy,dx);P.ph+=dt*14}
+ if(dx||dy){const m=hy(dx,dy);P.x+=dx/m*190*sk*mSp()*dt;P.y+=dy/m*190*sk*mSp()*dt;P.fa=at(dy,dx);P.ph+=dt*14}
  solid(P,P.r);P.iv-=dt;P.hp=Math.min(P.mh,P.hp+.6*pl('regen')*dt);
 
  // director
@@ -1251,7 +1242,7 @@ function hudInner(W,H){
  g.fillStyle='#0b0d12';g.fillRect(0,0,W,18);g.fillStyle='#38bdf8';g.fillRect(0,0,W*cl(P.xp/P.need,0,1),18);
  g.fillStyle='#fff';g.font='bold 12px system-ui';g.textAlign='center';g.fillText('LV '+P.lv,W/2,9);
  g.font='bold 28px system-ui';g.fillText(fmt(S.t|0),W/2,40);
- g.textAlign='right';g.font='bold 16px system-ui';g.fillText('KOs '+P.kills,W-12,40);g.font='12px system-ui';g.fillStyle='#fca5a5';g.fillText('Civs '+(P.civKills||0)+'  |  Dash '+(P.dashCd>0?P.dashCd.toFixed(1)+'s':'READY'),W-12,60);
+ g.textAlign='right';g.font='bold 16px system-ui';g.fillText('KOs '+P.kills,W-12,40);g.font='12px system-ui';g.fillStyle='#fca5a5';g.fillText('Civs '+(P.civKills||0),W-12,60);
  let nx=null;for(const k in UNL)if(!S.un[k]&&(!nx||UNL[k]<UNL[nx]))nx=k;
  g.textAlign='center';g.fillStyle='#ffd23f';g.font='12px system-ui';if(nx)g.fillText('Next unlock: '+WD[nx].n+' at '+UNL[nx]+' KOs ('+(UNL[nx]-P.kills)+' to go)',W/2,narrow?100:62);
  let x=10,y=26;for(const k in P.w){g.fillStyle=WD[k].c;g.fillRect(x,y,30,30);g.fillStyle='#111';g.font='bold 16px system-ui';g.fillText(WD[k].ic,x+15,y+11);g.font='bold 10px system-ui';g.fillText('Lv'+P.w[k],x+15,y+23);x+=34}
@@ -1260,17 +1251,18 @@ function hudInner(W,H){
  if(S.toast){g.globalAlpha=cl(S.toast.t,0,1);g.fillStyle='#ffd23f';g.font='bold 22px system-ui';g.fillText(S.toast.s,W/2,H*.22);g.globalAlpha=1}
  if(S.mode=='pause'){g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.font='bold 48px system-ui';g.fillText('PAUSED',W/2,H/2)}}
 
-// ---- touch controls: left stick moves, right stick aims (and fires the burst), buttons for dash / pause / sound
-const TS={m:{id:null,x0:0,y0:0,x:0,y:0},a:{id:null,x0:0,y0:0,x:0,y:0},dash:null,pause:null,mute:null};
+// ---- touch controls: two fixed sticks (left moves, right aims and fires the burst) plus pause / sound buttons
+const TS={m:{id:null,x:0,y:0},a:{id:null,x:0,y:0},pause:null,mute:null};
 const TM={on:false,x:0,y:0,mag:0};      // movement vector read by update()
 let TAIM=false;                          // true while the aim stick is driving the aim
 function stickR(){return cl(Math.min(W,H)*.15,44,72)}
-function tBtns(){const R0=stickR(),br=Math.max(18,21*U),y=72*U+br+6;return{dash:{x:W-R0*.9-14,y:H-R0*.9-14,r:R0*.64},pause:{x:W-br-10,y,r:br},mute:{x:W-br*3-18,y,r:br}}}
+function stickC(k){const R0=stickR(),mg=Math.max(18,R0*.45);return{x:k=='m'?mg+R0:W-mg-R0,y:H-mg-R0}}   // fixed centres, bottom-left / bottom-right
+function tBtns(){const br=Math.max(18,21*U),y=72*U+br+6;return{pause:{x:W-br-10,y,r:br},mute:{x:W-br*3-18,y,r:br}}}
 function tpos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
 function applyMobileText(){
  if(!MOBILE)return;
- $('mhelp').textContent='Left thumb moves. Right thumb aims and fires a burst; let go and your weapons auto-aim again. Grab the cash pickups, level up and pick an upgrade. Kill enough police to unlock new weapons. The longer you last, the bigger the swarms get.';
- $('mkeys').textContent='Tap DASH to dash. Pause and sound buttons are at the top right. Landscape works best.';
+ $('mhelp').textContent='Left stick moves. Right stick aims and fires a burst; let go and your weapons auto-aim again. Grab the cash pickups, level up and pick an upgrade. Kill enough police to unlock new weapons. The longer you last, the bigger the swarms get.';
+ $('mkeys').textContent='Pause and sound buttons are at the top right. Landscape works best.';
  $('lvhint').textContent='Tap a card to choose it';
 }
 function togglePause(){if(S.mode=='play')S.mode='pause';else if(S.mode=='pause')S.mode='play'}
@@ -1280,10 +1272,12 @@ function tDown(e){
  if(!MOBILE){MOBILE=true;rs();applyMobileText()}
  if(S.mode!='play'&&S.mode!='pause')return;
  const p=tpos(e),x=p[0],y=p[1],B=tBtns();
- for(const k of ['dash','pause','mute']){const b=B[k];if(hy(x-b.x,y-b.y)<=b.r+8){TS[k]=e.pointerId;if(k=='dash')keys.TouchDash=1;else if(k=='pause')togglePause();else mute=!mute;return}}
+ for(const k of ['pause','mute']){const b=B[k];if(hy(x-b.x,y-b.y)<=b.r+8){TS[k]=e.pointerId;if(k=='pause')togglePause();else mute=!mute;return}}
  if(S.mode!='play')return;
- const t=x<W*.5?TS.m:TS.a;
- if(t.id===null){t.id=e.pointerId;t.x0=t.x=x;t.y0=t.y=y;try{cv.setPointerCapture(e.pointerId)}catch(_){}}
+ // a touch grabs whichever fixed stick it started closest to (generous grab area around each ring)
+ const R0=stickR(),cm=stickC('m'),ca=stickC('a'),dm=hy(x-cm.x,y-cm.y),da=hy(x-ca.x,y-ca.y),k=dm<=da?'m':'a';
+ if((k=='m'?dm:da)>R0*2)return;
+ const t=TS[k];if(t.id===null){t.id=e.pointerId;t.x=x;t.y=y;try{cv.setPointerCapture(e.pointerId)}catch(_){}}
 }
 function tMove(e){
  if(e.pointerType!=='touch')return;
@@ -1294,19 +1288,17 @@ function tUp(e){
  if(e.pointerType!=='touch')return;
  if(TS.m.id===e.pointerId)TS.m.id=null;
  if(TS.a.id===e.pointerId)TS.a.id=null;
- for(const k of ['dash','pause','mute'])if(TS[k]===e.pointerId){TS[k]=null;if(k=='dash')keys.TouchDash=0}
+ for(const k of ['pause','mute'])if(TS[k]===e.pointerId)TS[k]=null;
 }
 // turns the finger positions into game input; runs every frame while playing
 function touchStep(){
- const R0=stickR(),m=TS.m,a=TS.a;
- if(m.id!==null){
-  let dx=m.x-m.x0,dy=m.y-m.y0,d=hy(dx,dy);
-  if(d>R0){const k=(d-R0)/d;m.x0+=dx*k;m.y0+=dy*k;dx=m.x-m.x0;dy=m.y-m.y0;d=R0}   // the stick base follows the thumb
-  const v=d/R0;if(v>.14){TM.on=true;TM.x=dx/d;TM.y=dy/d;TM.mag=(v-.14)/.86}else TM.on=false;
- }else TM.on=false;
- if(a.id!==null){
-  let dx=a.x-a.x0,dy=a.y-a.y0,d=hy(dx,dy);
-  if(d>R0){const k=(d-R0)/d;a.x0+=dx*k;a.y0+=dy*k;dx=a.x-a.x0;dy=a.y-a.y0;d=R0}
+ const R0=stickR();
+ let t=TS.m;
+ if(t.id!==null){const c=stickC('m'),dx=t.x-c.x,dy=t.y-c.y,d=hy(dx,dy),v=Math.min(1,d/R0);if(v>.14){TM.on=true;TM.x=dx/d;TM.y=dy/d;TM.mag=(v-.14)/.86}else TM.on=false}
+ else TM.on=false;
+ t=TS.a;
+ if(t.id!==null){
+  const c=stickC('a'),dx=t.x-c.x,dy=t.y-c.y,d=hy(dx,dy);
   if(d>R0*.28){const an=at(dy,dx);mouseX=W/2+co(an)*170;mouseY=H/2+si(an)*170;mouseActive=true;firing=true;TAIM=true}   // same path the mouse uses
   else if(TAIM){mouseActive=false;firing=false;TAIM=false}
  }else if(TAIM){mouseActive=false;firing=false;TAIM=false}
@@ -1315,18 +1307,14 @@ function touchUI(){
  if(!MOBILE||(S.mode!='play'&&S.mode!='pause'))return;
  const R0=stickR(),B=tBtns();
  g.save();g.textAlign='center';g.textBaseline='middle';
- const stick=(t,hx,hy2,label)=>{
-  const on=t.id!==null,bx=on?t.x0:hx,by=on?t.y0:hy2;
-  g.globalAlpha=on?.6:.26;g.fillStyle='rgba(255,255,255,.1)';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(bx,by,R0,0,PI2);g.fill();g.stroke();
-  let kx=bx,ky=by;if(on){const dx=t.x-t.x0,dy=t.y-t.y0,d=hy(dx,dy)||1,k=Math.min(R0,d)/d;kx=bx+dx*k;ky=by+dy*k}
-  g.globalAlpha=on?.8:.3;g.fillStyle='#fff';g.beginPath();g.arc(kx,ky,R0*.42,0,PI2);g.fill();
-  if(!on){g.fillStyle='#111';g.font='bold '+Math.round(R0*.22)+'px system-ui';g.fillText(label,bx,by)}};
- stick(TS.m,R0+26,H-R0-26,'MOVE');stick(TS.a,W-R0*3.1-14,H-R0-26,'AIM');
+ const stick=(k,label)=>{
+  const t=TS[k],c=stickC(k),on=t.id!==null;
+  g.globalAlpha=on?.65:.35;g.fillStyle='rgba(255,255,255,.1)';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(c.x,c.y,R0,0,PI2);g.fill();g.stroke();
+  let kx=c.x,ky=c.y;if(on){const dx=t.x-c.x,dy=t.y-c.y,d=hy(dx,dy)||1,m=Math.min(R0,d)/d;kx=c.x+dx*m;ky=c.y+dy*m}
+  g.globalAlpha=on?.85:.4;g.fillStyle='#fff';g.beginPath();g.arc(kx,ky,R0*.42,0,PI2);g.fill();
+  if(!on){g.fillStyle='#111';g.font='bold '+Math.round(R0*.22)+'px system-ui';g.fillText(label,c.x,c.y)}};
+ stick('m','MOVE');stick('a','AIM');
  const btn=(b,k,draw)=>{g.globalAlpha=TS[k]!==null?.9:.55;g.fillStyle='rgba(20,24,34,.7)';g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=2.5;g.beginPath();g.arc(b.x,b.y,b.r,0,PI2);g.fill();g.stroke();draw(b)};
- btn(B.dash,'dash',b=>{
-  const ready=P.dashCd<=0;
-  g.lineWidth=5;g.strokeStyle=ready?'#ffd23f':'rgba(255,210,63,.35)';g.beginPath();g.arc(b.x,b.y,b.r-5,-Math.PI/2,-Math.PI/2+PI2*(ready?1:1-P.dashCd/1.35));g.stroke();
-  g.fillStyle='#fff';g.font='bold '+Math.round(b.r*.42)+'px system-ui';g.fillText('DASH',b.x,b.y+1)});
  btn(B.pause,'pause',b=>{g.fillStyle='#fff';const w=b.r*.2,h=b.r*.7;g.fillRect(b.x-w*1.7,b.y-h/2,w,h);g.fillRect(b.x+w*.7,b.y-h/2,w,h)});
  btn(B.mute,'mute',b=>{const r=b.r;g.fillStyle='#fff';g.beginPath();g.moveTo(b.x-r*.5,b.y-r*.2);g.lineTo(b.x-r*.2,b.y-r*.2);g.lineTo(b.x+r*.1,b.y-r*.5);g.lineTo(b.x+r*.1,b.y+r*.5);g.lineTo(b.x-r*.2,b.y+r*.2);g.lineTo(b.x-r*.5,b.y+r*.2);g.closePath();g.fill();
   g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();if(mute){g.moveTo(b.x+r*.3,b.y-r*.25);g.lineTo(b.x+r*.65,b.y+r*.25);g.moveTo(b.x+r*.65,b.y-r*.25);g.lineTo(b.x+r*.3,b.y+r*.25)}else{g.arc(b.x+r*.1,b.y,r*.4,-.8,.8);g.moveTo(b.x+r*.1+r*.62*co(-.8),b.y+r*.62*si(-.8));g.arc(b.x+r*.1,b.y,r*.62,-.8,.8)}g.stroke()});
