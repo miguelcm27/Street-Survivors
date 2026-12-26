@@ -4,20 +4,14 @@
 <meta charset="utf-8">
 <title>Street Survivors</title>
 <meta name="claude:search" content="A top-down arcade survival shooter in the style of Vampire Survivors, set on cartoon city streets. Your character fires weapons automatically while you move, collects cash pickups from police swarms, levels up, picks upgrades and unlocks new weapons as the kill count grows. The hordes get bigger every minute.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
-:root{--bg:#14161a;--fg:#fff;--accent:#ffd23f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#14161a;--fg:#fff;--accent:#ffd23f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--fg:#fff}}
 :root[data-theme="dark"]{--bg:#14161a;--fg:#fff}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg)}
-canvas{display:block;width:100%;height:100%;touch-action:none}
-#touch-ui{display:none;position:fixed;inset:0;z-index:2;pointer-events:none;user-select:none;-webkit-user-select:none}
-#stick-zone{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:138px;height:138px;border:2px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(255,255,255,.09);pointer-events:auto;touch-action:none}
-#stick-knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:rgba(255,210,63,.75);border:2px solid rgba(255,255,255,.8);box-shadow:0 3px 12px #0008;transform:translate(0,0);pointer-events:none}
-#dash-touch{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(38px,env(safe-area-inset-bottom));width:82px;height:82px;border:2px solid #fff8;border-radius:50%;background:rgba(255,90,43,.78);color:white;font:bold 15px system-ui;pointer-events:auto;touch-action:none}
-#pause-touch{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));width:46px;height:46px;border:1px solid #fff8;border-radius:50%;background:#202633dd;color:white;font:bold 18px system-ui;pointer-events:auto;touch-action:manipulation}
-@media (hover:none) and (pointer:coarse){#touch-ui{display:block}.ov{padding:18px;gap:12px}.ov p{max-width:560px;font-size:14px}.card{width:min(42vw,205px);min-height:120px;padding:10px}.card .ico{width:48px;height:48px}}
+canvas{display:block;width:100%;height:100%}
 canvas.aiming{cursor:none}
 .off{display:none!important}
 .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(10,12,16,.84);text-align:center;padding:24px;z-index:3}
@@ -35,26 +29,48 @@ canvas.aiming{cursor:none}
 .pips u{display:block;width:15px;height:5px;border-radius:2px;background:#3a4256;text-decoration:none}
 .pips u.on{background:var(--accent)}
 .pips u.new{background:#4ade80;box-shadow:0 0 6px #4ade80}
+canvas{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior:none}
+@supports(height:100dvh){html,body{height:100dvh}}
+.ov{overflow-y:auto;justify-content:flex-start;-webkit-overflow-scrolling:touch}
+.ov>:first-child{margin-top:auto}.ov>:last-child{margin-bottom:auto}
+.btn{min-height:46px}
+@media (max-width:640px){
+ .ov p{font-size:14px;line-height:1.45}
+ #cards{gap:8px}
+ .card{display:grid;grid-template-columns:58px 1fr;column-gap:12px;width:min(94vw,440px);min-height:0;padding:10px 12px;text-align:left;align-items:center}
+ .card .ico{grid-column:1;grid-row:1 / span 4;width:56px;height:56px;margin:0}
+ .card b,.card i,.card .pips,.card span{grid-column:2}
+ .pips{justify-content:flex-start;margin:4px 0}
+ .card span{margin-top:4px;font-size:12.5px}
+}
+@media (max-height:480px) and (min-width:641px){
+ .ov{gap:8px;padding:10px}
+ .ov h1{font-size:30px!important}
+ .card{width:178px;padding:8px}
+ .card .ico{width:44px;height:44px;margin-bottom:6px}
+ .card span{font-size:12px;margin-top:4px}
+}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="touch-ui" aria-label="Touch game controls">
- <div id="stick-zone" aria-label="Movement joystick"><div id="stick-knob"></div></div>
- <button id="dash-touch" type="button" aria-label="Dash">DASH</button>
- <button id="pause-touch" type="button" aria-label="Pause">Ⅱ</button>
-</div>
 <div class="ov" id="menu"><h1>STREET SURVIVORS</h1>
-<p>Move with WASD or the arrow keys. Aim with your mouse: weapons automatically fire toward your cursor. Grab the cash pickups, level up and pick an upgrade. Kill enough police to unlock new weapons. The longer you last, the bigger the swarms get.</p>
+<p id="mhelp">Move with WASD or the arrow keys. Aim with your mouse: weapons automatically fire toward your cursor. Grab the cash pickups, level up and pick an upgrade. Kill enough police to unlock new weapons. The longer you last, the bigger the swarms get.</p>
 <p id="best"></p><button class="btn" id="go">Start</button>
-<p>Space/Shift dashes, P pauses, M mutes. Mouse aims your weapons.</p></div>
-<div class="ov off" id="lv"><h1 style="font-size:40px">LEVEL UP</h1><div id="cards"></div><p>Click a card or press 1, 2 or 3</p></div>
+<p id="mkeys">Space/Shift dashes, P pauses, M mutes. Mouse aims your weapons.</p></div>
+<div class="ov off" id="lv"><h1 style="font-size:40px">LEVEL UP</h1><div id="cards"></div><p id="lvhint">Click a card or press 1, 2 or 3</p></div>
 <div class="ov off" id="end"><h1>WASTED</h1><p id="res"></p><button class="btn" id="again">Try again</button></div>
 <script>
 const cv=document.getElementById('c'),$=id=>document.getElementById(id);
 let g=cv.getContext('2d');
 const R=Math.random,rr=(a,b)=>a+R()*(b-a),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),hy=(a,b)=>Math.sqrt(a*a+b*b),co=Math.cos,si=Math.sin,at=Math.atan2,PI2=Math.PI*2;
-let W,H;function rs(){W=cv.width=cv.clientWidth;H=cv.height=cv.clientHeight}addEventListener('resize',rs);rs();
+// touch devices get on-screen controls; detected from pointer type, touch points and user agent (add ?mobile=1 to force it)
+let MOBILE=false;
+try{MOBILE=(matchMedia('(pointer:coarse)').matches&&navigator.maxTouchPoints>0)||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||/[?&]mobile=1/.test(location.search)}catch(e){}
+let W,H,U=1,RES=1;   // U scales the HUD to the screen, RES is the canvas resolution multiplier
+function rs(){W=cv.clientWidth;H=cv.clientHeight;RES=MOBILE?Math.min(window.devicePixelRatio||1,1.5):1;cv.width=Math.round(W*RES);cv.height=Math.round(H*RES);U=cl(Math.min(W,H)/560,.6,1)}
+addEventListener('resize',rs);addEventListener('orientationchange',()=>setTimeout(rs,250));rs();
 const fmt=s=>(s/60|0)+':'+String(s%60).padStart(2,'0');
 const hs=(i,j)=>((i*73856093)^(j*19349663))>>>0;
 const SK=['#f2c9a0','#d9a577','#a9744c','#7a4f31','#f7dcc0'];
@@ -102,7 +118,6 @@ const CLUB={x:200,y:200,w:177,h:177},MAXE=420,TC=[288,440];
 const needFor=l=>Math.floor(4+l*2.6+l*l*.24);
 let P,E=[],CIV=[],CR=[],BL=[],B=[],EB=[],GM=[],PU=[],FX=[],TX=[],FR=[],LT=[],EX=[],S={mode:'menu',t:0,shake:0,un:{}},GR=new Map();
 let ac,noiseBuf=null,mute=false;const keys={};let mouseX=0,mouseY=0,mouseActive=false;
-let joyX=0,joyY=0,joyPointer=null;
 function initAudio(){
  try{
   if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();
@@ -483,18 +498,18 @@ function over(){S.mode='dead';const t=S.t|0;let b=null;try{b=JSON.parse(localSto
 
 // ---- update
 function update(dt){
- S.t+=dt;S.shake*=.88;
+ S.t+=dt;S.shake*=.88;touchStep();
  P.dashCd=Math.max(0,(P.dashCd||0)-dt);
  P.dashT=Math.max(0,(P.dashT||0)-dt);
- const dx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joyX,dy=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+joyY;
- if((keys.Space||keys.ShiftLeft||keys.ShiftRight)&&P.dashCd<=0&&S.mode=='play'){
+ const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),ky=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0),dx=TM.on?TM.x:kx,dy=TM.on?TM.y:ky,sk=TM.on?Math.min(1,TM.mag*1.25):1;
+ if((keys.Space||keys.ShiftLeft||keys.ShiftRight||keys.TouchDash)&&P.dashCd<=0&&S.mode=='play'){
   P.dashT=.18;P.dashCd=1.35;P.iv=Math.max(P.iv,.32);
   const da=dx||dy?at(dy,dx):P.a;
   P.dashVx=co(da)*560;P.dashVy=si(da)*560;
   pop(P.x,P.y,10,'#ffd23f',180,.28,3);snd(520,.12,'triangle',.05,220);
  }
  if(P.dashT>0){P.x+=P.dashVx*dt;P.y+=P.dashVy*dt;P.ph+=dt*22}
- else if(dx||dy){const m=hy(dx,dy);P.x+=dx/m*190*mSp()*dt;P.y+=dy/m*190*mSp()*dt;P.fa=at(dy,dx);P.ph+=dt*14}
+ else if(dx||dy){const m=hy(dx,dy);P.x+=dx/m*190*sk*mSp()*dt;P.y+=dy/m*190*sk*mSp()*dt;P.fa=at(dy,dx);P.ph+=dt*14}
  solid(P,P.r);P.iv-=dt;P.hp=Math.min(P.mh,P.hp+.6*pl('regen')*dt);
 
  // director
@@ -1088,6 +1103,7 @@ function ground(cx,cy){
 
 // ---- draw
 function draw(){
+ g.setTransform(RES,0,0,RES,0,0);
  const am=S.mode==='play'&&mouseActive;if(am!==draw.am){draw.am=am;cv.classList.toggle('aiming',am)}
  const sx=(R()-.5)*S.shake,sy=(R()-.5)*S.shake,cx=P.x-W/2,cy=P.y-H/2;
  VX=cx;VY=cy;
@@ -1225,24 +1241,105 @@ function draw(){
  for(const t of TX){g.globalAlpha=cl(t.t*2,0,1);g.fillStyle=t.c;g.fillText(t.s,t.x,t.y)}g.globalAlpha=1;
  g.restore();
  drawVig();
- hud();reticle()}
+ hud();reticle();touchUI()}
 
-function hud(){
+function hud(){g.save();g.scale(U,U);hudInner(W/U,H/U);g.restore()}
+// hudInner receives the HUD's own (scaled) screen size, so everything inside lays itself out for small screens
+function hudInner(W,H){
+ const narrow=W<700;
  g.textBaseline='middle';
  g.fillStyle='#0b0d12';g.fillRect(0,0,W,18);g.fillStyle='#38bdf8';g.fillRect(0,0,W*cl(P.xp/P.need,0,1),18);
  g.fillStyle='#fff';g.font='bold 12px system-ui';g.textAlign='center';g.fillText('LV '+P.lv,W/2,9);
  g.font='bold 28px system-ui';g.fillText(fmt(S.t|0),W/2,40);
  g.textAlign='right';g.font='bold 16px system-ui';g.fillText('KOs '+P.kills,W-12,40);g.font='12px system-ui';g.fillStyle='#fca5a5';g.fillText('Civs '+(P.civKills||0)+'  |  Dash '+(P.dashCd>0?P.dashCd.toFixed(1)+'s':'READY'),W-12,60);
  let nx=null;for(const k in UNL)if(!S.un[k]&&(!nx||UNL[k]<UNL[nx]))nx=k;
- g.textAlign='center';g.fillStyle='#ffd23f';g.font='12px system-ui';if(nx)g.fillText('Next unlock: '+WD[nx].n+' at '+UNL[nx]+' KOs ('+(UNL[nx]-P.kills)+' to go)',W/2,62);
+ g.textAlign='center';g.fillStyle='#ffd23f';g.font='12px system-ui';if(nx)g.fillText('Next unlock: '+WD[nx].n+' at '+UNL[nx]+' KOs ('+(UNL[nx]-P.kills)+' to go)',W/2,narrow?100:62);
  let x=10,y=26;for(const k in P.w){g.fillStyle=WD[k].c;g.fillRect(x,y,30,30);g.fillStyle='#111';g.font='bold 16px system-ui';g.fillText(WD[k].ic,x+15,y+11);g.font='bold 10px system-ui';g.fillText('Lv'+P.w[k],x+15,y+23);x+=34}
  x=10;y=62;for(const k in P.p){g.fillStyle='#3a4256';g.fillRect(x,y,30,22);g.fillStyle='#fff';g.font='bold 9px system-ui';g.fillText((PD[k].ic||PD[k].n[0])+P.p[k],x+15,y+11);x+=34}
- for(const e of E)if(e.ty=='boss'){g.fillStyle='#400';g.fillRect(W/2-120,80,240,8);g.fillStyle='#e33';g.fillRect(W/2-120,80,240*cl(e.hp/e.mh,0,1),8);g.fillStyle='#fff';g.font='bold 11px system-ui';g.fillText('POLICE CHIEF',W/2,98);break}
+ for(const e of E)if(e.ty=='boss'){g.fillStyle='#400';const by=narrow?114:80;g.fillRect(W/2-120,by,240,8);g.fillStyle='#e33';g.fillRect(W/2-120,by,240*cl(e.hp/e.mh,0,1),8);g.fillStyle='#fff';g.font='bold 11px system-ui';g.fillText('POLICE CHIEF',W/2,by+18);break}
  if(S.toast){g.globalAlpha=cl(S.toast.t,0,1);g.fillStyle='#ffd23f';g.font='bold 22px system-ui';g.fillText(S.toast.s,W/2,H*.22);g.globalAlpha=1}
  if(S.mode=='pause'){g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.font='bold 48px system-ui';g.fillText('PAUSED',W/2,H/2)}}
 
+// ---- touch controls: left stick moves, right stick aims (and fires the burst), buttons for dash / pause / sound
+const TS={m:{id:null,x0:0,y0:0,x:0,y:0},a:{id:null,x0:0,y0:0,x:0,y:0},dash:null,pause:null,mute:null};
+const TM={on:false,x:0,y:0,mag:0};      // movement vector read by update()
+let TAIM=false;                          // true while the aim stick is driving the aim
+function stickR(){return cl(Math.min(W,H)*.15,44,72)}
+function tBtns(){const R0=stickR(),br=Math.max(18,21*U),y=72*U+br+6;return{dash:{x:W-R0*.9-14,y:H-R0*.9-14,r:R0*.64},pause:{x:W-br-10,y,r:br},mute:{x:W-br*3-18,y,r:br}}}
+function tpos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+function applyMobileText(){
+ if(!MOBILE)return;
+ $('mhelp').textContent='Left thumb moves. Right thumb aims and fires a burst; let go and your weapons auto-aim again. Grab the cash pickups, level up and pick an upgrade. Kill enough police to unlock new weapons. The longer you last, the bigger the swarms get.';
+ $('mkeys').textContent='Tap DASH to dash. Pause and sound buttons are at the top right. Landscape works best.';
+ $('lvhint').textContent='Tap a card to choose it';
+}
+function togglePause(){if(S.mode=='play')S.mode='pause';else if(S.mode=='pause')S.mode='play'}
+function tDown(e){
+ if(e.pointerType!=='touch')return;
+ e.preventDefault();
+ if(!MOBILE){MOBILE=true;rs();applyMobileText()}
+ if(S.mode!='play'&&S.mode!='pause')return;
+ const p=tpos(e),x=p[0],y=p[1],B=tBtns();
+ for(const k of ['dash','pause','mute']){const b=B[k];if(hy(x-b.x,y-b.y)<=b.r+8){TS[k]=e.pointerId;if(k=='dash')keys.TouchDash=1;else if(k=='pause')togglePause();else mute=!mute;return}}
+ if(S.mode!='play')return;
+ const t=x<W*.5?TS.m:TS.a;
+ if(t.id===null){t.id=e.pointerId;t.x0=t.x=x;t.y0=t.y=y;try{cv.setPointerCapture(e.pointerId)}catch(_){}}
+}
+function tMove(e){
+ if(e.pointerType!=='touch')return;
+ const t=TS.m.id===e.pointerId?TS.m:TS.a.id===e.pointerId?TS.a:null;if(!t)return;
+ e.preventDefault();const p=tpos(e);t.x=p[0];t.y=p[1];
+}
+function tUp(e){
+ if(e.pointerType!=='touch')return;
+ if(TS.m.id===e.pointerId)TS.m.id=null;
+ if(TS.a.id===e.pointerId)TS.a.id=null;
+ for(const k of ['dash','pause','mute'])if(TS[k]===e.pointerId){TS[k]=null;if(k=='dash')keys.TouchDash=0}
+}
+// turns the finger positions into game input; runs every frame while playing
+function touchStep(){
+ const R0=stickR(),m=TS.m,a=TS.a;
+ if(m.id!==null){
+  let dx=m.x-m.x0,dy=m.y-m.y0,d=hy(dx,dy);
+  if(d>R0){const k=(d-R0)/d;m.x0+=dx*k;m.y0+=dy*k;dx=m.x-m.x0;dy=m.y-m.y0;d=R0}   // the stick base follows the thumb
+  const v=d/R0;if(v>.14){TM.on=true;TM.x=dx/d;TM.y=dy/d;TM.mag=(v-.14)/.86}else TM.on=false;
+ }else TM.on=false;
+ if(a.id!==null){
+  let dx=a.x-a.x0,dy=a.y-a.y0,d=hy(dx,dy);
+  if(d>R0){const k=(d-R0)/d;a.x0+=dx*k;a.y0+=dy*k;dx=a.x-a.x0;dy=a.y-a.y0;d=R0}
+  if(d>R0*.28){const an=at(dy,dx);mouseX=W/2+co(an)*170;mouseY=H/2+si(an)*170;mouseActive=true;firing=true;TAIM=true}   // same path the mouse uses
+  else if(TAIM){mouseActive=false;firing=false;TAIM=false}
+ }else if(TAIM){mouseActive=false;firing=false;TAIM=false}
+}
+function touchUI(){
+ if(!MOBILE||(S.mode!='play'&&S.mode!='pause'))return;
+ const R0=stickR(),B=tBtns();
+ g.save();g.textAlign='center';g.textBaseline='middle';
+ const stick=(t,hx,hy2,label)=>{
+  const on=t.id!==null,bx=on?t.x0:hx,by=on?t.y0:hy2;
+  g.globalAlpha=on?.6:.26;g.fillStyle='rgba(255,255,255,.1)';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(bx,by,R0,0,PI2);g.fill();g.stroke();
+  let kx=bx,ky=by;if(on){const dx=t.x-t.x0,dy=t.y-t.y0,d=hy(dx,dy)||1,k=Math.min(R0,d)/d;kx=bx+dx*k;ky=by+dy*k}
+  g.globalAlpha=on?.8:.3;g.fillStyle='#fff';g.beginPath();g.arc(kx,ky,R0*.42,0,PI2);g.fill();
+  if(!on){g.fillStyle='#111';g.font='bold '+Math.round(R0*.22)+'px system-ui';g.fillText(label,bx,by)}};
+ stick(TS.m,R0+26,H-R0-26,'MOVE');stick(TS.a,W-R0*3.1-14,H-R0-26,'AIM');
+ const btn=(b,k,draw)=>{g.globalAlpha=TS[k]!==null?.9:.55;g.fillStyle='rgba(20,24,34,.7)';g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=2.5;g.beginPath();g.arc(b.x,b.y,b.r,0,PI2);g.fill();g.stroke();draw(b)};
+ btn(B.dash,'dash',b=>{
+  const ready=P.dashCd<=0;
+  g.lineWidth=5;g.strokeStyle=ready?'#ffd23f':'rgba(255,210,63,.35)';g.beginPath();g.arc(b.x,b.y,b.r-5,-Math.PI/2,-Math.PI/2+PI2*(ready?1:1-P.dashCd/1.35));g.stroke();
+  g.fillStyle='#fff';g.font='bold '+Math.round(b.r*.42)+'px system-ui';g.fillText('DASH',b.x,b.y+1)});
+ btn(B.pause,'pause',b=>{g.fillStyle='#fff';const w=b.r*.2,h=b.r*.7;g.fillRect(b.x-w*1.7,b.y-h/2,w,h);g.fillRect(b.x+w*.7,b.y-h/2,w,h)});
+ btn(B.mute,'mute',b=>{const r=b.r;g.fillStyle='#fff';g.beginPath();g.moveTo(b.x-r*.5,b.y-r*.2);g.lineTo(b.x-r*.2,b.y-r*.2);g.lineTo(b.x+r*.1,b.y-r*.5);g.lineTo(b.x+r*.1,b.y+r*.5);g.lineTo(b.x-r*.2,b.y+r*.2);g.lineTo(b.x-r*.5,b.y+r*.2);g.closePath();g.fill();
+  g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();if(mute){g.moveTo(b.x+r*.3,b.y-r*.25);g.lineTo(b.x+r*.65,b.y+r*.25);g.moveTo(b.x+r*.65,b.y-r*.25);g.lineTo(b.x+r*.3,b.y+r*.25)}else{g.arc(b.x+r*.1,b.y,r*.4,-.8,.8);g.moveTo(b.x+r*.1+r*.62*co(-.8),b.y+r*.62*si(-.8));g.arc(b.x+r*.1,b.y,r*.62,-.8,.8)}g.stroke()});
+ g.restore();
+}
+cv.addEventListener('pointerdown',tDown,{passive:false});
+cv.addEventListener('pointermove',tMove,{passive:false});
+addEventListener('pointerup',tUp);addEventListener('pointercancel',tUp);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.mode=='play')S.mode='pause'});   // phones: pause when you switch apps
+function goFull(){try{const el=document.documentElement,p=el.requestFullscreen&&el.requestFullscreen();if(p&&p.then)p.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}}
+
 // ---- input & loop
-cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();mouseX=(e.clientX-r.left)*W/r.width;mouseY=(e.clientY-r.top)*H/r.height;mouseActive=true});
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const r=cv.getBoundingClientRect();mouseX=(e.clientX-r.left)*W/r.width;mouseY=(e.clientY-r.top)*H/r.height;mouseActive=true});
 cv.addEventListener('pointerleave',()=>{mouseActive=false});
 addEventListener('keydown',e=>{keys[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault();
  if(S.mode=='lv'&&/^Digit[1-3]$/.test(e.code))pick(+e.code[5]-1);
@@ -1250,30 +1347,15 @@ addEventListener('keydown',e=>{keys[e.code]=1;if(e.code.startsWith('Arrow'))e.pr
  if(e.code=='KeyP'||e.code=='Escape'){if(S.mode=='play')S.mode='pause';else if(S.mode=='pause')S.mode='play'}
  if(e.code=='Enter'&&S.mode=='dead')newGame()});
 addEventListener('keyup',e=>{keys[e.code]=0});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=0;joyX=joyY=0;joyPointer=null;resetStick()});
-const stick=$('stick-zone'),knob=$('stick-knob');
-function resetStick(){if(knob)knob.style.transform='translate(0px,0px)'}
-function moveStick(e){
- const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
- let x=e.clientX-cx,y=e.clientY-cy,lim=48,d=Math.hypot(x,y);
- if(d>lim){x=x/d*lim;y=y/d*lim}
- joyX=x/lim;joyY=y/lim;knob.style.transform=`translate(${x}px,${y}px)`;
-}
-stick.addEventListener('pointerdown',e=>{e.preventDefault();joyPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e)});
-stick.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer){e.preventDefault();moveStick(e)}});
-function releaseStick(e){if(e.pointerId===joyPointer){joyPointer=null;joyX=joyY=0;resetStick()}}
-stick.addEventListener('pointerup',releaseStick);stick.addEventListener('pointercancel',releaseStick);
-$('dash-touch').addEventListener('pointerdown',e=>{e.preventDefault();keys.Space=1});
-$('dash-touch').addEventListener('pointerup',()=>{keys.Space=0});
-$('dash-touch').addEventListener('pointercancel',()=>{keys.Space=0});
-$('pause-touch').addEventListener('click',()=>{if(S.mode==='play')S.mode='pause';else if(S.mode==='pause')S.mode='play'});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 let firing=false;
-cv.addEventListener('pointerdown',e=>{if(e.button===0&&S.mode==='play'){firing=true;const r=cv.getBoundingClientRect();mouseX=(e.clientX-r.left)*W/r.width;mouseY=(e.clientY-r.top)*H/r.height;mouseActive=true}});
-addEventListener('pointerup',()=>{firing=false;keys.Space=0});
-$('go').onclick=()=>{initAudio();newGame()};
+cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'&&e.button===0&&S.mode==='play'){firing=true;const r=cv.getBoundingClientRect();mouseX=(e.clientX-r.left)*W/r.width;mouseY=(e.clientY-r.top)*H/r.height;mouseActive=true}});
+addEventListener('pointerup',e=>{if(e.pointerType!=='touch')firing=false});
+$('go').onclick=()=>{initAudio();if(MOBILE)goFull();newGame()};
 $('again').onclick=()=>newGame();
 let last=performance.now();
 function loop(n){const dt=Math.min(.033,(n-last)/1e3);last=n;if(S.mode=='play')update(dt);draw();requestAnimationFrame(loop)}
+applyMobileText();
 newGame();S.mode='menu';$('menu').classList.remove('off');
 try{const b=JSON.parse(localStorage.getItem('ss_best')||'null');if(b)$('best').textContent='Best run: '+fmt(b.t)+' and '+b.k+' KOs'}catch(e){}
 requestAnimationFrame(loop);
